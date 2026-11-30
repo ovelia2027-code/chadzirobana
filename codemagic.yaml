@@ -1,0 +1,36 @@
+workflows:
+  ios-release:
+    name: ჩაძირობანა iOS
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    integrations:
+      app_store_connect: Ovelia
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: ge.apartments.chadzirobana
+      xcode: latest
+    scripts:
+      - name: Unpack project
+        script: |
+          if [ -f ios.zip ]; then unzip -o ios.zip; fi
+          ls -la
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Build number
+        script: |
+          sed -i '' "s/CURRENT_PROJECT_VERSION: \"1\"/CURRENT_PROJECT_VERSION: \"$((BUILD_NUMBER + 1))\"/" project.yml
+          grep CURRENT_PROJECT_VERSION project.yml
+      - name: Generate Xcode project
+        script: xcodegen generate
+      - name: Code signing
+        script: xcode-project use-profiles
+      - name: Build IPA
+        script: xcode-project build-ipa --project "Chadzirobana.xcodeproj" --scheme "Chadzirobana"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
